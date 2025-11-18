@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "GameFinder",
+    "slug": "GameFinder",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/gamefinder-icon.png",
+    "scheme": "gamefinder",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/gamefinder-icon.png",
+        "backgroundColor": "#121212"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/gamefinder-icon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/gamefinder-splash.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#121212",
+          "dark": {
+            "backgroundColor": "#121212"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "splash": {
+      "image": "./assets/images/gamefinder-splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#121212",
+      "dark": {
+        "backgroundColor": "#121212"
+      }
+    }
+  }
+}
