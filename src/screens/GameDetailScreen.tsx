@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { RouteProp } from '@react-navigation/native';
 import axios from 'axios';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -15,26 +14,17 @@ import {
 import YoutubePlayer from 'react-native-youtube-iframe';
 import type { RootStackParamList } from '../types/navigation';
 import { RAWG_API_KEY } from '../constants/rawg';
+import {
+  addFavoriteId,
+  getFavoriteIds,
+  removeFavoriteId,
+} from '../utils/favorites';
+import type { RawgGameDetail } from '../utils/rawg';
 
 type GameDetailRouteProp = RouteProp<RootStackParamList, 'GameDetail'>;
 
 type GameDetailScreenProps = {
   route: GameDetailRouteProp;
-};
-
-type RawgGameDetail = {
-  id: number;
-  name: string;
-  description?: string;
-  description_raw?: string;
-  released?: string;
-  metacritic?: number;
-  rating?: number;
-  background_image?: string;
-  background_image_additional?: string;
-  genres?: { name: string }[];
-  platforms?: { platform: { name: string } }[];
-  clip?: { video?: string; clip?: string };
 };
 
 type RawgScreenshot = {
@@ -47,8 +37,6 @@ type RawgMovie = {
   external_id?: string;
   data?: Record<string, string>;
 };
-
-const FAVORITES_KEY = 'gamefinder:favorites';
 
 const extractYoutubeId = (url?: string | null) => {
   if (!url) return null;
@@ -110,44 +98,27 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
 
   const loadFavoriteState = useCallback(async () => {
     try {
-      const stored = await AsyncStorage.getItem(FAVORITES_KEY);
-      if (!stored) {
-        setIsFavorite(false);
-        return;
-      }
-      const parsed: string[] = JSON.parse(stored);
-      setIsFavorite(parsed.includes(gameId));
+      const ids = await getFavoriteIds();
+      setIsFavorite(ids.includes(gameId));
     } catch {
-      // ignore read errors
+      setIsFavorite(false);
     }
   }, [gameId]);
 
-  const persistFavorite = useCallback(
-    async (nextState: boolean) => {
-      setIsUpdatingFavorite(true);
-      try {
-        const stored = await AsyncStorage.getItem(FAVORITES_KEY);
-        const parsed: string[] = stored ? JSON.parse(stored) : [];
-        let updated: string[];
-        if (nextState) {
-          updated = Array.from(new Set([...parsed, gameId]));
-        } else {
-          updated = parsed.filter((entry) => entry !== gameId);
-        }
-        await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(updated));
-        setIsFavorite(nextState);
-      } catch {
-        // ignore write errors
-      } finally {
-        setIsUpdatingFavorite(false);
+  const toggleFavorite = useCallback(async () => {
+    setIsUpdatingFavorite(true);
+    try {
+      if (isFavorite) {
+        await removeFavoriteId(gameId);
+        setIsFavorite(false);
+      } else {
+        await addFavoriteId(gameId);
+        setIsFavorite(true);
       }
-    },
-    [gameId],
-  );
-
-  const toggleFavorite = useCallback(() => {
-    persistFavorite(!isFavorite);
-  }, [isFavorite, persistFavorite]);
+    } finally {
+      setIsUpdatingFavorite(false);
+    }
+  }, [gameId, isFavorite]);
 
   const fetchGameData = useCallback(async () => {
     if (!RAWG_API_KEY) {

@@ -71,7 +71,9 @@ const TabNavigator = ({
     <Tab.Screen name="Search">
       {() => <SearchScreen onOpenDetail={onNavigateToDetail} />}
     </Tab.Screen>
-    <Tab.Screen name="Favorites" component={FavoritesScreen} />
+    <Tab.Screen name="Favorites">
+      {() => <FavoritesScreen onOpenDetail={onNavigateToDetail} />}
+    </Tab.Screen>
   </Tab.Navigator>
 );
 
