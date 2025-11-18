@@ -14,6 +14,8 @@ import {
 import type { TrendingGame } from '../types/navigation';
 import { RAWG_API_KEY } from '../constants/rawg';
 import { mapRawgGameToTrending, RawgGame } from '../utils/rawg';
+import { FadeInView } from '@/components/fade-in-view';
+import { ErrorModal } from '@/components/error-modal';
 
 type SearchScreenProps = {
   onOpenDetail?: (game: TrendingGame) => void;
@@ -27,6 +29,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onOpenDetail }) => {
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const performSearch = useCallback(
     async (searchText: string) => {
@@ -42,6 +45,7 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onOpenDetail }) => {
 
       if (!RAWG_API_KEY) {
         setError('RAWG API key is missing.');
+        setErrorModalVisible(true);
         setGames([]);
         return;
       }
@@ -60,9 +64,12 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onOpenDetail }) => {
         });
 
         const mapped = response.data?.results?.map(mapRawgGameToTrending) ?? [];
+        setError(null);
+        setErrorModalVisible(false);
         setGames(mapped);
       } catch (err) {
         setError('Unable to search games. Please try again.');
+        setErrorModalVisible(true);
       } finally {
         setIsSearching(false);
       }
@@ -122,6 +129,11 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onOpenDetail }) => {
     [handlePress],
   );
 
+  const dismissError = useCallback(() => {
+    setError(null);
+    setErrorModalVisible(false);
+  }, []);
+
   const listEmptyComponent = useMemo(() => {
     if (!hasSearched || !query) {
       return (
@@ -163,19 +175,30 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onOpenDetail }) => {
         returnKeyType="search"
       />
       {isSearching && (
-        <View style={styles.loadingState}>
+        <FadeInView style={styles.loadingState}>
           <ActivityIndicator color="#00D4FF" />
           <Text style={styles.loadingText}>Searching RAWG…</Text>
-        </View>
+        </FadeInView>
       )}
-      <FlatList
-        data={games}
-        keyExtractor={(item) => item.id}
-        renderItem={renderResult}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        contentContainerStyle={[styles.listContent, games.length === 0 && styles.listContentEmpty]}
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={listEmptyComponent}
+      <FadeInView style={{ flex: 1 }}>
+        <FlatList
+          data={games}
+          keyExtractor={(item) => item.id}
+          renderItem={renderResult}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={[
+            styles.listContent,
+            games.length === 0 && styles.listContentEmpty,
+          ]}
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={listEmptyComponent}
+        />
+      </FadeInView>
+      <ErrorModal
+        visible={isErrorModalVisible}
+        message={error}
+        onDismiss={dismissError}
+        title="Search error"
       />
     </View>
   );

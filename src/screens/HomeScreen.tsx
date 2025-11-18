@@ -13,6 +13,8 @@ import {
 import type { TrendingGame } from '../types/navigation';
 import { RAWG_API_KEY } from '../constants/rawg';
 import { mapRawgGameToTrending, RawgGame } from '../utils/rawg';
+import { FadeInView } from '@/components/fade-in-view';
+import { ErrorModal } from '@/components/error-modal';
 
 type HomeScreenProps = {
   onOpenDetail?: (game: TrendingGame) => void;
@@ -25,17 +27,21 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenDetail }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const fetchTrendingGames = useCallback(
     async (options: { refreshing?: boolean } = {}) => {
       try {
         if (!RAWG_API_KEY) {
-          setError('RAWG API key is missing. Please add one to continue.');
+          const message = 'RAWG API key is missing. Please add one to continue.';
+          setError(message);
+          setErrorModalVisible(true);
           setGames([]);
           return;
         }
 
         setError(null);
+        setErrorModalVisible(false);
         if (options.refreshing) {
           setIsRefreshing(true);
         } else {
@@ -51,6 +57,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenDetail }) => {
         setGames(mappedGames);
       } catch (err) {
         setError('Unable to load trending games. Pull to refresh and try again.');
+        setErrorModalVisible(true);
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
@@ -103,6 +110,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenDetail }) => {
     [handlePress],
   );
 
+  const dismissError = useCallback(() => {
+    setError(null);
+    setErrorModalVisible(false);
+  }, []);
+
   const listEmptyComponent = useMemo(() => {
     if (isLoading) {
       return null;
@@ -123,12 +135,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenDetail }) => {
       <Text style={styles.heading}>Trending Games</Text>
       <Text style={styles.subheading}>Swipe down to refresh the latest RAWG picks</Text>
       {isLoading && games.length === 0 ? (
-        <View style={styles.loadingState}>
+        <FadeInView style={styles.loadingState}>
           <ActivityIndicator size="large" color="#00D4FF" />
           <Text style={styles.loadingText}>Fetching games…</Text>
-        </View>
+        </FadeInView>
       ) : (
-        <FlatList
+        <FadeInView style={{ flex: 1 }}>
+          <FlatList
           data={games}
           keyExtractor={(item) => item.id}
           renderItem={renderCard}
@@ -147,7 +160,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onOpenDetail }) => {
           }
           ListEmptyComponent={listEmptyComponent}
         />
+        </FadeInView>
       )}
+      <ErrorModal
+        visible={isErrorModalVisible}
+        message={error}
+        onDismiss={dismissError}
+        title="Unable to fetch games"
+      />
     </View>
   );
 };

@@ -20,6 +20,8 @@ import {
   removeFavoriteId,
 } from '../utils/favorites';
 import type { RawgGameDetail } from '../utils/rawg';
+import { FadeInView } from '@/components/fade-in-view';
+import { ErrorModal } from '@/components/error-modal';
 
 type GameDetailRouteProp = RouteProp<RootStackParamList, 'GameDetail'>;
 
@@ -64,6 +66,7 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
   const [error, setError] = useState<string | null>(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false);
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const gameId = route.params.id;
 
@@ -159,6 +162,7 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
     } catch (err) {
       console.error('Failed to load RAWG data', err);
       setError('Unable to load game details. Pull to refresh later.');
+      setErrorModalVisible(true);
     } finally {
       setLoading(false);
     }
@@ -172,12 +176,17 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
   const descriptionText =
     detail?.description_raw ?? stripHtml(detail?.description) ?? summary ?? 'No description.';
 
+  const dismissError = useCallback(() => {
+    setError(null);
+    setErrorModalVisible(false);
+  }, []);
+
   if (loading) {
     return (
-      <View style={styles.loadingState}>
+      <FadeInView style={styles.loadingState}>
         <ActivityIndicator size="large" color="#00D4FF" />
         <Text style={styles.loadingText}>Loading details...</Text>
-      </View>
+      </FadeInView>
     );
   }
 
@@ -189,6 +198,12 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
         <TouchableOpacity style={styles.retryButton} onPress={fetchGameData}>
           <Text style={styles.retryButtonText}>Retry</Text>
         </TouchableOpacity>
+        <ErrorModal
+          visible={isErrorModalVisible}
+          message={error}
+          onDismiss={dismissError}
+          title="Game detail error"
+        />
       </View>
     );
   }
@@ -198,7 +213,8 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
+    <FadeInView style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.container}>
       {heroImage && (
         <ImageBackground source={{ uri: heroImage }} style={styles.heroImage} blurRadius={2}>
           <View style={styles.heroOverlay} />
@@ -270,15 +286,22 @@ export const GameDetailScreen: React.FC<GameDetailScreenProps> = ({ route }) => 
         </View>
       )}
 
-      <TouchableOpacity
-        style={[styles.favoriteButton, isFavorite && styles.favoriteButtonActive]}
-        onPress={toggleFavorite}
-        disabled={isUpdatingFavorite}>
-        <Text style={styles.favoriteButtonText}>
-          {isUpdatingFavorite ? 'Updating...' : favoriteLabel}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+        <TouchableOpacity
+          style={[styles.favoriteButton, isFavorite && styles.favoriteButtonActive]}
+          onPress={toggleFavorite}
+          disabled={isUpdatingFavorite}>
+          <Text style={styles.favoriteButtonText}>
+            {isUpdatingFavorite ? 'Updating...' : favoriteLabel}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+      <ErrorModal
+        visible={isErrorModalVisible}
+        message={error}
+        onDismiss={dismissError}
+        title="Game detail error"
+      />
+    </FadeInView>
   );
 };
 

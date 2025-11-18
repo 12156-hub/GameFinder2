@@ -14,6 +14,8 @@ import { RAWG_API_KEY } from '../constants/rawg';
 import type { TrendingGame } from '../types/navigation';
 import { removeFavoriteId, getFavoriteIds } from '../utils/favorites';
 import { mapRawgGameDetailToTrending, RawgGameDetail } from '../utils/rawg';
+import { FadeInView } from '@/components/fade-in-view';
+import { ErrorModal } from '@/components/error-modal';
 
 type FavoritesScreenProps = {
   onOpenDetail?: (game: TrendingGame) => void;
@@ -24,11 +26,13 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ onOpenDetail }
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isErrorModalVisible, setErrorModalVisible] = useState(false);
 
   const fetchFavoriteGames = useCallback(
     async (options: { refreshing?: boolean } = {}) => {
       if (!RAWG_API_KEY) {
         setError('RAWG API key missing.');
+        setErrorModalVisible(true);
         setFavorites([]);
         setLoading(false);
         setRefreshing(false);
@@ -57,8 +61,11 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ onOpenDetail }
         const responses = await Promise.all(requests);
         const mapped = responses.map((res) => mapRawgGameDetailToTrending(res.data));
         setFavorites(mapped);
+        setError(null);
+        setErrorModalVisible(false);
       } catch (err) {
         setError('Unable to load favorites. Pull to refresh.');
+        setErrorModalVisible(true);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -89,6 +96,11 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ onOpenDetail }
   const handleRefresh = useCallback(() => {
     fetchFavoriteGames({ refreshing: true });
   }, [fetchFavoriteGames]);
+
+  const dismissError = useCallback(() => {
+    setError(null);
+    setErrorModalVisible(false);
+  }, []);
 
   const renderCard = useCallback(
     ({ item }: { item: TrendingGame }) => (
@@ -148,10 +160,10 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ onOpenDetail }
 
   if (loading && !refreshing) {
     return (
-      <View style={styles.loadingState}>
+      <FadeInView style={styles.loadingState}>
         <ActivityIndicator size="large" color="#00D4FF" />
         <Text style={styles.loadingText}>Loading favorites...</Text>
-      </View>
+      </FadeInView>
     );
   }
 
@@ -159,24 +171,32 @@ export const FavoritesScreen: React.FC<FavoritesScreenProps> = ({ onOpenDetail }
     <View style={styles.container}>
       <Text style={styles.heading}>Favorites</Text>
       <Text style={styles.subheading}>Jump back into your saved RAWG picks</Text>
-      <FlatList
-        data={favorites}
-        keyExtractor={(item) => item.id}
-        renderItem={renderCard}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        contentContainerStyle={[
-          styles.listContent,
-          favorites.length === 0 && styles.listContentEmpty,
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor="#00D4FF"
-            colors={['#00D4FF']}
-          />
-        }
-        ListEmptyComponent={emptyContent}
+      <FadeInView style={{ flex: 1 }}>
+        <FlatList
+          data={favorites}
+          keyExtractor={(item) => item.id}
+          renderItem={renderCard}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+          contentContainerStyle={[
+            styles.listContent,
+            favorites.length === 0 && styles.listContentEmpty,
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor="#00D4FF"
+              colors={['#00D4FF']}
+            />
+          }
+          ListEmptyComponent={emptyContent}
+        />
+      </FadeInView>
+      <ErrorModal
+        visible={isErrorModalVisible}
+        message={error}
+        onDismiss={dismissError}
+        title="Favorites error"
       />
     </View>
   );

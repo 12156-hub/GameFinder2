@@ -4,7 +4,7 @@
     "slug": "GameFinder",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/gamefinder-icon.png",
+    "icon": "./assets/icon.png",
     "scheme": "gamefinder",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/gamefinder-icon.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#121212"
       },
       "edgeToEdgeEnabled": true,
@@ -21,13 +21,13 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/gamefinder-icon.png"
+      "favicon": "./assets/icon.png"
     },
     "plugins": [
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/gamefinder-splash.png",
+          "image": "./assets/splash.png",
           "imageWidth": 240,
           "resizeMode": "contain",
           "backgroundColor": "#121212",
@@ -42,11 +42,11 @@
       "reactCompiler": true
     },
     "splash": {
-      "image": "./assets/images/gamefinder-splash.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#121212",
+      "backgroundColor": "#0B0C10",
       "dark": {
-        "backgroundColor": "#121212"
+        "backgroundColor": "#0B0C10"
       }
     }
   }
