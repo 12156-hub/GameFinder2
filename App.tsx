@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import 'react-native-url-polyfill/auto';
 import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { NavigationContainer, DarkTheme, Theme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -30,6 +31,15 @@ const AppTheme: Theme = {
   },
 };
 
+const createGameSummary = (game: TrendingGame) => {
+  const ratingText =
+    game.rating !== null ? `${game.rating.toFixed(1)}/5 on RAWG` : 'an unrated status on RAWG';
+  const platformsText =
+    game.platforms.length > 0 ? game.platforms.join(', ') : 'various platforms';
+
+  return `${game.title} currently holds ${ratingText} and is available on ${platformsText}.`;
+};
+
 const TabNavigator = ({
   onNavigateToDetail,
 }: {
@@ -58,7 +68,9 @@ const TabNavigator = ({
     <Tab.Screen name="Home">
       {() => <HomeScreen onOpenDetail={onNavigateToDetail} />}
     </Tab.Screen>
-    <Tab.Screen name="Search" component={SearchScreen} />
+    <Tab.Screen name="Search">
+      {() => <SearchScreen onOpenDetail={onNavigateToDetail} />}
+    </Tab.Screen>
     <Tab.Screen name="Favorites" component={FavoritesScreen} />
   </Tab.Navigator>
 );
@@ -77,7 +89,7 @@ export default function App() {
     navigationRef.current?.navigate('GameDetail', {
       id: game.id,
       title: game.title,
-      summary: `${game.title} is trending in the ${game.genre} category.`,
+      summary: createGameSummary(game),
     });
   }, []);
 

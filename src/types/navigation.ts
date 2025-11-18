@@ -16,6 +16,8 @@ export type TabParamList = {
 export type TrendingGame = {
   id: string;
   title: string;
-  genre: string;
+  rating: number | null;
+  backgroundImage: string | null;
+  platforms: string[];
 };
 
